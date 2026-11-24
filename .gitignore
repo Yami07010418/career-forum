@@ -1,0 +1,26 @@
+# ===== 密钥和本地配置（绝对不能上传）=====
+Career-forum-backend/config.yaml
+.env
+*.env
+!.env.example
+
+# ===== 后端 =====
+Career-forum-backend/tmp/
+Career-forum-backend/*.exe
+Career-forum-backend/web-app
+*.log
+
+# ===== 前端 =====
+Career-forum-frontend/node_modules/
+Career-forum-frontend/dist/
+
+# ===== 本地备份 =====
+Career-forum-frontend/ui-backup-*/
+backup-backend-*/
+
+# ===== 编辑器和系统文件 =====
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

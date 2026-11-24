@@ -1,0 +1,86 @@
+遇到的问题(配置文件问题)
+    解决下面问题需要知道的知识
+    1.命令行参数
+    命令行参数就是你在运行一个程序时，在命令后面附加的内容，程序可以通过代码获取这些内容。
+    ./web-app config.yaml
+    命令行参数的作用是什么
+    作用	举例
+    传入配置文件路径	./app config.yaml
+    传入用户名或文件名	./upload user123 file.txt
+    传入操作指令（命令式工具）	git commit -m "message"
+    灵活控制程序行为	./run --mode=debug --port=8080
+1.  目前执行程序的时候要求我们一定要在，可执行文件存在的目录下执行，就是在web-app02目录下执行,否则加载不到配置。
+    viper.SetConfigName("config")
+    viper.AddConfigPath("./")
+    上面这个代码要求我们在可执行文件存在的目录下执行文件
+    但是有时候，我们可能会在其他路径下执行文件,(可能有多个项目版本或多个实例，放在不同目录下，统一从某个目录启动。
+    这样程序和配置文件路径不一定在同一目录。)这时候我们可以 ./web-app02 config.yaml
+    通过在终端执行这个语句，告诉程序，我要把这个配置文件传入到程序中,此时我们就需要os.Args(flag-demo)
+    先获得该配置的文件名然后传入到初始化配置文件中
+    注意我们需要把路径写好
+    如果我们是在上一层目录执行
+    cd D:/Gin/Gin03/
+    终端需要这么写
+    ./web-app02/flag-demo web-app02/config.yaml
+2.
+    结构体的机制是根据tag标签的名字取寻找配置文件里面的名字
+  	我之前的配置文件中的写法是
+  	app:
+  	  name: "bluebell"
+  	  mode: "dev"
+  	  port: 8080
+  	  start_time: "2020-06-01"
+  	  machine_id: 1
+  	log:
+      level: "debug"
+      filename: "bluebell.log"
+      max_size: 200
+      max_age: 30
+      max_backups:
+  	如果按照下面的结构体无法找到app下面的name mode 因为
+  	结构体会直接查找name mode 但是现在的name mode 是在 app: 下面
+  	所以结构体会这么操作app.name这么查找 log下面的数据结构体就是 log.level查找
+  	解决方法 删除app:或者像log一样定义一个*AppConfig
+    type AppConfig struct {
+  	Name         string `mapstructure:"name"`
+  	Mode         string `mapstructure:"mode"`
+  	Version      string `mapstructure:"version"`
+  	Port         string `mapstructure:"port"`
+  	StartTime    string `mapstructure:"start_time"`
+  	MachineID    int64  `mapstructure:"machine_id"`
+  	*LogConfig   `mapstructure:"log"`
+  	*MySQLConfig `mapstructure:"mysql"`
+  	*RedisConfig `mapstructure:"redis"`
+  }
+
+
+2.Conf相当于一个指针，指向Appconfig,这样的话可以调用结构体里面保存的配置信息
+ viper中使用的结构体tag就是mapstructure不管配置文件是yaml形式还是json形式
+ 从这些配置文件反序列化的时候tag都是一样的只需要修改下面的viper.SetConfigType("yaml")配置文件的类型
+ 结构体就是根据后面的tag来从配置文件寻找，然后反序列化到结构体中
+
+ 注意与之前学的区分开来，之前学的是，把后端的数据发送到前端的时候，把结构体转成Json形式
+ 此时tag是json形式
+ type User struct {
+    Name string `json:"name"`
+    Age  int    `json:"age"`
+ }
+
+3.设置配置文件的方法
+ 方法1，直接指定配置文件的路径(相对路径或者绝对路径)
+ 相对路径:相对执行的可执行文件的相对路径
+ 绝对路径:系统中实际的文件路径
+ viper.SetConfigFile("./config.yaml")//相对路径相对于settings的路径
+ viper.SetConfigFile(D:\Gin\Gin03\web-app02\config.yaml)//绝对路径
+
+ 方法2:指定配置文件名和配置文件的位置，viper自行查找可用的配置文件
+ 配置文件名不需要带后缀
+ 配置文件位置可配置多个
+ viper.SetConfigName("config")        // 配置文件名称(无扩展名)
+ viper.AddConfigPath("./")   // 还可以在工作目录中查找配置(使用的是相对路径)
+
+ //指定配置文件类型，(专用于从远程获取配置信息时，指定配置文件类型)如果是在本地项目这句代码不生效
+ //目的是远程发过来的数据不知道是什么类型的，需要有人去告诉viper按照什么格式去解析
+ viper.SetConfigType("yaml") // 如果配置文件的名称中没有扩展名，则需要配置此项
+
+ */

@@ -1,0 +1,20 @@
+Docker部署Go web应用
+docker如何工作
+理解docker架构,理解容器化
+docker可以实现应用的构建分享和运行
+1.首先我们需要准备一个安装Docker环境的主机,叫做Docker主机,只要安装Docker,Docker的后台进程:DockerDaemon就会一直运行
+2.Docker还准备了一个客户端,是一个命令行程序,用来操作Docker主机的Docker Daemon
+3.Docker还有一个Registry(应用市场)将所有的这些应用,MySQL Redis 都集中到这个应用市场中,应用市场里面的软件称为镜像（Images）
+以启动一个redis为例
+首先我们需要在客户端输入Docker命令行程序:docker pull redis发送一个命令,让Docker下载redis这个镜像,这个命令发给Docker的后台进程
+后Docker后台进程就会取应用市场,去下载镜像，下载到本机中,本机中就会有redis镜像.
+我们在客户端还需要发送docker run redis命令,发送到Docker进程后，会去本机中寻找redis镜像,拿到镜像后就会在本机启动redis的应用,
+我们把用镜像启动的应用称为容器,我们可以启动非常多的容器,每一个容器代表一个运行中的应用
+
+我们也可以自己做一个应用发给镜像市场
+docker build XXX,Docker Daemon 会制作应用的镜像,如果想把该应用发给应用市场让Docker保存,
+利用docker push XXX,这个命令发给Docker Daemon,他会找到该镜像,发给软件的应用市场，这样应用市场就会存在该应用
+这样张三创建的应用,其他人都可以从该应用市场下载来进行使用该应用
+镜像就是软件包
+容器就是软件包启动起来的应用每一个应用运行在自己的容器中,该容器中就包含了,这个应用的完整环境
+容器和容器互相隔离，不会因为另一个容器中应用炸了，导致其他容器里面的应用炸了

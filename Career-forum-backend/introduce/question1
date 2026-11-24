@@ -1,0 +1,37 @@
+遇到的问题
+1.前后端字段的名字一定要对应上
+后端以什么json格式传的数据，前端代码就要写什么样式的数据
+比如后端传community_id这样的字段，那么前端就要使用这个字段
+前端：
+   <input type="text" class="post-type-value" placeholder="选择一个频道" v-model="selectCommunity.community_name" @click="showCommunity()"/>
+        <ul class="post-type-options" v-show="showCommunityList">
+          <li class="post-type-cell"
+            v-for="(community, index) in communityList"
+            :key="community.community_id"
+            @click="selected(index)"
+          >
+            {{community.community_name}}
+          </li>
+getCommunityList() {
+      this.$axios({
+        method: "get",
+        url: "/community"
+      })
+        .then(response => {
+          console.log(response.data);
+          if (response.code == 1000) {
+            this.communityList = response.data
+            console.log(this.communityList)
+            console.log(this.communityList.length);
+          } else {
+            console.log(response.msg);
+          }
+        })
+        .catch(error => {
+          console.log(error);
+        });
+    },
+this.communityList = response.data代表的是后端传过来的数据赋值到communityList这样的话字段的值要一一对应
+因为后端把数据转化成json格式的数据，前端在以json格式的数据接收。
+如果前端代码写成community.name,将会报错因为community里面没有name字段只有community_name 字段
+后端传到前端的json数据是community_name所以我们需要前端也写成community_name   community.community_name

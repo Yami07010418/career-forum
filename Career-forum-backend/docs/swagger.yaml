@@ -1,0 +1,135 @@
+basePath: 127.0.0.1:8081/api/v1
+definitions:
+  controller._ResponsePostList:
+    properties:
+      code:
+        $ref: '#/definitions/controller.ResCode'
+      data:
+        items:
+          $ref: '#/definitions/models.ApiPostDetail'
+        type: array
+      message:
+        type: string
+    type: object
+  controller.ResCode:
+    enum:
+    - 1000
+    - 1001
+    - 1002
+    - 1003
+    - 1004
+    - 1005
+    - 1006
+    - 1007
+    type: integer
+    x-enum-varnames:
+    - CodeSuccess
+    - CodeInvalidParam
+    - CodeUserExist
+    - CodeUserNotExist
+    - CodeInvalidPassword
+    - CodeServerBusy
+    - CodeInvalidToken
+    - CodeNeedLogin
+  models.ApiPostDetail:
+    properties:
+      author_id:
+        description: 不需要通过前段请求头的json里面传值，因为是在上下文环境中来获取AuthorID，所以该数据在前端json中不需要强制写入
+        type: integer
+      author_name:
+        type: string
+      community_detail:
+        allOf:
+        - $ref: '#/definitions/models.CommunityDetail'
+        description: "嵌入社区信息结构体要是CommunityDetail而不是Community因为CommunityDetail里面的信息更全面\n\n\t\t也就是说，结构体中的
+          CommunityDetail 字段会变成 JSON 中的 \"community_detail\" 字段。\n\t\t\"community_detail\":
+          {\n\t\t\t\t\"community_id\": 1,\n\t\t\t\t\"community_name\": \"Go\",\n\t\t\t\t\"introduction\":
+          \"Golang\",\n\t\t\t\t\"create_time\": \"2016-11-01T08:10:10+08:00\"\n\t\t\t}"
+      community_id:
+        type: integer
+      content:
+        type: string
+      create_time:
+        type: string
+      id:
+        description: json:"id,string后面又加上一个string代表后端数据往前端传输时候，int类型数据会转化成string 前端数据往后端传输时，string类型转化成int类型
+        example: "0"
+        type: string
+      status:
+        type: integer
+      title:
+        description: |-
+          后面有binding:"required的数据在前端发来的json数据中一定要有数据，否则会报错
+          db:"post_id要跟数据库里面的字段对应上
+        type: string
+      vote_num:
+        type: integer
+    required:
+    - community_id
+    - content
+    - title
+    type: object
+  models.CommunityDetail:
+    properties:
+      community_id:
+        type: integer
+      community_name:
+        type: string
+      create_time:
+        type: string
+      introduction:
+        description: omitempty如果该字段为空就不展示该字段
+        type: string
+    type: object
+host: 127.0.0.1:8081
+info:
+  contact:
+    email: support@swagger.io
+    name: 这里写联系人信息
+    url: http://www.swagger.io/support
+  description: bluebell
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: bluebell项目接口文档
+  version: "1.0"
+paths:
+  /posts2:
+    get:
+      consumes:
+      - application/json
+      description: 可按社区按时间或分数排序查询帖子列表接口
+      parameters:
+      - description: Bearer 用户令牌
+        in: header
+        name: Authorization
+        type: string
+      - description: 排序依据
+        example: score
+        in: query
+        name: order
+        type: string
+      - description: |-
+          后面不用谢json,因为?page=1&size=10&order=time url里面的参数不是json格式数据
+          form是用来处理客户端请求时可能需要从 URL 查询参数或表单中提取数据：
+        in: query
+        name: page
+        type: integer
+      - description: 每页数据量
+        in: query
+        name: size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controller._ResponsePostList'
+      security:
+      - ApiKeyAuth: []
+      summary: 升级版帖子列表接口
+      tags:
+      - 帖子相关接口
+swagger: "2.0"

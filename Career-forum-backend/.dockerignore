@@ -1,0 +1,7 @@
+config.yaml
+tmp/
+*.exe
+*.log
+logs/
+.idea/
+.air.conf

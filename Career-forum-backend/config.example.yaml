@@ -1,0 +1,44 @@
+# 配置示例。使用方法：复制一份改名为 config.yaml，再把下面的占位内容换成你自己的值。
+# config.yaml 已经在 .gitignore 里，不会被上传到 GitHub；这个示例文件里不要写真实密码。
+#
+# 部署到服务器时，敏感项也可以用环境变量提供（会覆盖这里的值）：
+#   CF_MYSQL_PASSWORD   MySQL 密码
+#   CF_REDIS_PASSWORD   Redis 密码
+#   CF_AUTH_JWT_SECRET  JWT 签名密钥
+#   CF_MODE             运行模式（dev / release）
+
+name: "bluebell"
+mode: "dev"            # 开发用 dev，上线改成 release（关闭调试输出和接口文档）
+port: 8081
+start_time: "2020-06-01"
+machine_id: 1
+
+auth:
+  # 至少 32 个字符的随机字符串，可以用下面的命令生成：
+  #   python -c "import secrets; print(secrets.token_urlsafe(48))"
+  # 更换密钥后，所有已登录用户都需要重新登录
+  jwt_secret: "CHANGE_ME_TO_A_LONG_RANDOM_STRING"
+  jwt_expire: 168      # token 有效期（小时）
+
+log:
+  level: "debug"       # 上线建议改成 info
+  filename: "bluebell.log"
+  max_size: 200
+  max_age: 30
+  max_backups: 7
+
+mysql:
+  host: "127.0.0.1"
+  port: 3306
+  user: "root"
+  password: "CHANGE_ME"
+  dbname: "bluebell"
+  max_open_conns: 20
+  max_idle_conns: 10
+
+redis:
+  host: "127.0.0.1"
+  port: 6379
+  db: 0
+  password: ""
+  poolSize: 100

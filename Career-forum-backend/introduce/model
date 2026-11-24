@@ -1,0 +1,25 @@
+我这个项目模块名字是web-app，代表整个项目的根。
+在 Go 语言中，module（模块）是 Go 依赖管理系统（Go Modules）的核心概念。它表示一个 代码仓库的根路径，用于唯一标识你的项目，并管理它的依赖。
+你的 go.mod 文件第一行是：
+module web-app
+那么，你项目内部如果要导入 docs 目录（比如用于 Swagger 文档），就要写：
+import _ "web-app/docs"
+这个 web-app就是模块名，代表整个项目的根。
+
+import (
+	// 千万不要忘了导入把你上一步生成的docs
+	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	gs "github.com/swaggo/gin-swagger"
+	"web-app/controller"
+	_ "web-app/docs"
+	"web-app/logger"
+	"web-app/middlewares"
+)
+所以我的import导入时，底层的根都是web-app而不是bluebell
+
+以后下载依赖的时候，用go install下载而不是go get
+然后去GOPATH下找bin目录里面没有swag.exe的可执行文件 在官方文档中说在GO 1.17之后不在支持go get的时候下载可执行文件可以通过go install下载
+go install github.com/swaggo/swag/cmd/swag@latest
+之前下载air的时候也是这么解决
+用 go get的是时候在C:\Users\qby\go\bin 里面没有生成swag.exe文件

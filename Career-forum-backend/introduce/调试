@@ -1,0 +1,57 @@
+postman
+1.post请求 http://127.0.0.1:8081/api/v1/login
+{
+		"username":"Yami",
+		"password":"123"
+}
+结果会得到token这样的在其他请求中每次都需要加上token才能完成需求
+
+post请求 http://127.0.0.1:8081/api/v1/post
+{
+   "title":"投票功能真好玩3",
+   "content":"123456",
+   "community_id":2
+}
+新建一个帖子
+
+post请求 http://127.0.0.1:8081/api/v1/vote
+{
+    "post_id":"666294577413492736",
+    "direction":"1"
+}
+为帖子进行投票操作，1代表赞同（这里要注意投票时间已过问题的出现）
+2.
+Get请求http://127.0.0.1:8081/api/v1/community
+获得所有的community数据
+Get请求http://127.0.0.1:8081/api/v1/community/1
+获得id为1的community数据
+Get请求http://127.0.0.1:8081/api/v1/posts
+得到所有帖子的信息
+Get请求http://127.0.0.1:8081/api/v1/posts?size=3&page=1
+得到帖子的分页信息
+Get请求http://127.0.0.1:8081/api/v1/communitys?community_id=1
+http://127.0.0.1:8081/api/v1/communitys?community_id=1&size=2&page=1&order=score
+得到community_id为1的所有帖子数据
+Get请求http://127.0.0.1:8081/api/v1/post/666307251337695232
+获取某一个帖子的所有的数据
+Redis数据库操作
+首先我们需要把项目跑起来,这样就直接连上redis数据库
+我们在终端再打开一个窗口，进入到项目中输入redis-cli
+会出现127.0.0.1:6379输入
+zscore bluebell:post:time 666226316021862400（post_id）
+这样就会查到创建的时间戳
+zscore bluebell:post:score 666300285685075968
+查到score分数（score分数是由时间戳加上432形成如果有一个赞成投票的话）
+添加
+ZADD bluebell:post:time 1721029200 666307251337695232
+删除
+ZREM bluebell:post:score 666307251337695232
+SMEMBERS bluebell:community:2
+查询redis数据结构为set 的bluebell:community:2里面所有数据
+SADD bluebell:community:3 666306474468708352添加数据
+SREM bluebell:community:3 666306474468708352删除数据
+
+问题:
+当帖子是按照分数进行排序时
+底层逻辑是按照帖子创建时间戳+投一次票+432分得到的数字进行比较排序
+所以并不会按照当投票数都为1的帖子排在最上面，我们需要考虑到有的帖子没投票，但是创建的时间很新所以会排到最上面

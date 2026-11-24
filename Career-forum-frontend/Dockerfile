@@ -12,5 +12,7 @@ RUN npx vue-cli-service build
 # ===== 第二阶段：用 Nginx 提供网页，并把 /api 转发给后端 =====
 FROM nginx:1.27-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 80
+# 证书不打进镜像，运行时由 docker-compose 挂载到 /etc/nginx/certs
+EXPOSE 80 443

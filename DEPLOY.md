@@ -164,21 +164,95 @@ docker compose exec mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" blueb
 
 ---
 
-## 下一步：域名和 HTTPS
+## 域名和 HTTPS（Cloudflare）
 
-目前网站是 `http://`，登录时密码以明文传输。**内测阶段可以先这样用，正式公开前必须配置 HTTPS**：
+域名 `careerforum-jp.com` 在 Cloudflare 购买和管理，流量经过 Cloudflare 代理：
 
-1. 买一个域名，在域名服务商那里添加一条 A 记录，指向服务器 IP。
-2. 防火墙放行 443 端口。
-3. 配置免费的 Let's Encrypt 证书（到这一步时可以再找我，我帮你改配置）。
+```
+浏览器 ──HTTPS(Cloudflare 的证书)──▶ Cloudflare ──HTTPS(源服务器证书)──▶ 服务器 Nginx
+```
+
+Nginx 会把所有 `http://` 请求跳转到 `https://`，所以**服务器上必须有证书文件，否则 web 服务启动不了**。
+
+### 1. Cloudflare DNS
+
+在 Cloudflare → 域名 → DNS → Records 里：
+
+| Type | Name | 内容 | Proxy |
+|---|---|---|---|
+| A | `@` | 服务器 IP | Proxied（橙色云朵） |
+| CNAME | `www` | `careerforum-jp.com` | Proxied（橙色云朵） |
+
+### 2. 生成源服务器证书（Origin Certificate）
+
+Cloudflare → 域名 → **SSL/TLS** → **Origin Server** → **Create Certificate**：
+
+- 私钥类型：RSA（2048）
+- 主机名：`careerforum-jp.com` 和 `*.careerforum-jp.com`
+- 有效期：15 years
+
+创建后页面会显示两段内容：**Origin Certificate**（证书）和 **Private Key**（私钥）。
+**私钥只显示这一次**，关掉页面就看不到了。
+
+### 3. 把证书放到服务器上
+
+```bash
+cd ~/career-forum
+mkdir -p deploy/certs
+nano deploy/certs/origin.pem    # 粘贴 Origin Certificate，保存退出
+nano deploy/certs/origin.key    # 粘贴 Private Key，保存退出
+chmod 600 deploy/certs/origin.key
+```
+
+`deploy/certs/` 已经在 `.gitignore` 里，不会被上传。**私钥不要发给任何人**。
+
+### 4. 防火墙放行 443
+
+在 KAGOYA 的安全组 `web` 里加一条：TCP、`*`、`443`。
+
+### 5. 更新并重启
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+### 6. Cloudflare 加密模式
+
+Cloudflare → 域名 → **SSL/TLS** → **Overview** → 加密模式选 **Full (strict)**。
+
+- **Full (strict)**：浏览器到 Cloudflare、Cloudflare 到服务器两段都加密，并且验证服务器证书，最安全。
+- **不要选 Flexible**：Cloudflare 到服务器这一段是明文，而且和服务器上的“HTTP 跳转 HTTPS”一起用会导致无限重定向。
+
+### 7. 确认
+
+浏览器访问 `https://careerforum-jp.com`，地址栏显示 🔒 就完成了。
+
+### 本地用 Docker 测试时
+
+本地没有 Cloudflare 的证书，可以生成一张只在本地用的自签名证书（浏览器会提示“不安全”，点继续访问即可）：
+
+```bash
+openssl req -x509 -nodes -newkey rsa:2048 -days 30 -subj "/CN=localhost" \
+  -keyout deploy/certs/origin.key -out deploy/certs/origin.pem
+```
+
+本地测试时在 `.env` 里加一行 `WEB_HTTPS_PORT=8443`，然后访问 `https://localhost:8443`。
 
 ---
 
 ## 常见问题
 
 **网页打不开**
-- 检查服务器的防火墙 / 安全组有没有放行 80 端口。
+- 检查服务器的防火墙 / 安全组有没有放行 80 和 443 端口。
 - `docker compose ps` 看 web 服务是否在运行。
+- web 服务一直重启：`docker compose logs web` 查看。最常见的原因是 `deploy/certs/` 里缺少 `origin.pem` 或 `origin.key`。
+
+**浏览器提示“重定向次数过多”**
+- Cloudflare 的加密模式是 Flexible。改成 **Full (strict)**。
+
+**Cloudflare 显示 526 错误（Invalid SSL certificate）**
+- 服务器上的证书不是 Cloudflare 签发的源服务器证书，或者证书和私钥不匹配。重新生成并放好。
 
 **网页能打开，但登录或加载帖子失败**
 - `docker compose logs backend` 查看后端报错。

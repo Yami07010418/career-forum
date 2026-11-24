@@ -24,3 +24,6 @@ backup-backend-*/
 *.iml
 .DS_Store
 Thumbs.db
+
+# ===== HTTPS 证书和私钥（绝对不能上传）=====
+deploy/certs/

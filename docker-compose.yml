@@ -1,7 +1,7 @@
 # Career-forum 一键部署
 # 使用方法见 DEPLOY.md。启动：docker compose up -d --build
 #
-# 对外只开放 web 的 80 端口；MySQL、Redis 和后端都只在 Docker 内部网络里互相访问，外网连不到。
+# 对外只开放 web 的 80（跳转到 HTTPS）和 443 端口；MySQL、Redis 和后端都只在 Docker 内部网络里互相访问，外网连不到。
 
 services:
   mysql:
@@ -56,6 +56,10 @@ services:
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-80}:80"
+      - "${WEB_HTTPS_PORT:-443}:443"
+    volumes:
+      # HTTPS 证书（origin.pem 和 origin.key），只放在服务器上，不上传 GitHub
+      - ./deploy/certs:/etc/nginx/certs:ro
     depends_on:
       - backend
 

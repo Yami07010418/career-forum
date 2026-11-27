@@ -1,5 +1,6 @@
 import axios from 'axios';
 import store from '../store';
+import i18n from '../i18n';
 
 axios.defaults.baseURL = "/api/v1/";
 
@@ -27,7 +28,7 @@ function handleInvalidToken() {
   store.commit("logout");
   if (redirecting || window.location.pathname === "/login") return;
   redirecting = true;
-  alert("登录已过期，请重新登录");
+  alert(i18n.t("errors.1006"));
   const redirect = encodeURIComponent(window.location.pathname + window.location.search);
   window.location.href = `/login?redirect=${redirect}`;
 }

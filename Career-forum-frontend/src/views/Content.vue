@@ -1,19 +1,19 @@
 <template>
   <div class="detail">
     <main class="main">
-      <a class="back" @click="goBack"><Icon name="chevron-left" :size="16" />返回</a>
+      <a class="back" @click="goBack"><Icon name="chevron-left" :size="16" />{{ $t("common.back") }}</a>
 
-      <div v-if="loading" class="card state">加载中…</div>
+      <div v-if="loading" class="card state">{{ $t("common.loading") }}</div>
 
       <div v-else-if="errorMsg" class="card state">
         <Icon name="inbox" :size="28" />
         <p>{{ errorMsg }}</p>
-        <button v-if="needLogin" class="btn btn-primary" @click="goLogin">去登录</button>
+        <button v-if="needLogin" class="btn btn-primary" @click="goLogin">{{ $t("common.goLogin") }}</button>
       </div>
 
       <article v-else class="card post">
         <div class="post-meta">
-          <span class="type-tag" :class="isQuestion ? 'tag-question' : 'tag-share'">{{ isQuestion ? "提问" : "分享" }}</span>
+          <span class="type-tag" :class="isQuestion ? 'tag-question' : 'tag-share'">{{ isQuestion ? $t("type.question") : $t("type.share") }}</span>
           <span v-if="communityName" class="chip">{{ communityName }}</span>
           <span class="time"><Icon name="clock" :size="13" />{{ formatTime(post.create_time) }}</span>
         </div>
@@ -21,13 +21,13 @@
         <h1 class="post-title">{{ title }}</h1>
 
         <div class="post-author">
-          <span class="avatar author-avatar">{{ (post.author_name || "匿").slice(0, 1) }}</span>
-          <span class="author-name">{{ post.author_name || "匿名用户" }}</span>
-          <span v-if="isQuestion" class="author-action">提问</span>
+          <span class="avatar author-avatar">{{ (post.author_name || $t("common.anonymous")).slice(0, 1) }}</span>
+          <span class="author-name">{{ post.author_name || $t("common.anonymous") }}</span>
+          <span v-if="isQuestion" class="author-action">{{ $t("post.asked") }}</span>
         </div>
 
         <div v-if="interviewInfo.length" class="interview-tags">
-          <span v-for="f in interviewInfo" :key="f.field">{{ f.field }}：{{ f.value }}</span>
+          <span v-for="f in interviewInfo" :key="f.key">{{ $t("interview." + f.key) }}: {{ f.value }}</span>
         </div>
 
         <div class="post-content">{{ post.content }}</div>
@@ -36,7 +36,7 @@
           <button
             class="like-btn"
             :class="{ liked: liked }"
-            :aria-label="liked ? '取消点赞' : '点赞'"
+            :aria-label="liked ? $t('home.unlike') : $t('home.like')"
             @click="vote"
           >
             <Icon name="thumb-up" :size="17" />
@@ -45,15 +45,15 @@
           <button
             class="like-btn"
             :class="{ liked: favorited }"
-            :aria-label="favorited ? '取消收藏' : '收藏'"
+            :aria-label="favorited ? $t('home.unfavorite') : $t('home.favorite')"
             @click="toggleFav"
           >
             <Icon name="bookmark" :size="17" />
-            <span>{{ favorited ? "已收藏" : "收藏" }}</span>
+            <span>{{ favorited ? $t("home.favorited") : $t("home.favorite") }}</span>
           </button>
           <a class="like-btn" href="#comments">
             <Icon name="message" :size="17" />
-            <span>{{ comments.length ? comments.length + (isQuestion ? " 个回答" : " 条评论") : (isQuestion ? "写回答" : "评论") }}</span>
+            <span>{{ commentButtonText }}</span>
           </a>
         </div>
       </article>
@@ -70,38 +70,38 @@
               v-model="newComment"
               rows="3"
               :maxlength="commentMax"
-              :placeholder="isQuestion ? '分享你的经验或建议，帮提问的人解决问题' : '写下你的看法或经验，友善交流'"
+              :placeholder="isQuestion ? $t('post.answerPlaceholder') : $t('post.commentPlaceholder')"
               @keydown.ctrl.enter="submitComment"
             ></textarea>
             <div class="form-foot">
-              <span class="hint">{{ newComment.length }}/{{ commentMax }} · Ctrl + Enter 发送</span>
-              <button class="btn btn-primary" :disabled="!newComment.trim()" @click="submitComment">发表{{ word }}</button>
+              <span class="hint">{{ $t("post.sendHint", { len: newComment.length, max: commentMax }) }}</span>
+              <button class="btn btn-primary" :disabled="!newComment.trim()" @click="submitComment">{{ $t("post.submit", { word }) }}</button>
             </div>
             <div v-if="commentError" class="form-error">{{ commentError }}</div>
           </div>
         </div>
         <div v-else class="comment-login">
-          <span>登录后{{ isQuestion ? "写回答" : "参与评论" }}</span>
-          <button class="btn btn-primary" @click="goLogin">去登录</button>
+          <span>{{ isQuestion ? $t("post.loginToAnswer") : $t("post.loginToComment") }}</span>
+          <button class="btn btn-primary" @click="goLogin">{{ $t("common.goLogin") }}</button>
         </div>
 
         <ul v-if="comments.length" class="comment-list">
           <li v-for="c in comments" :key="c.id" class="comment">
-            <span class="avatar c-avatar">{{ (c.author_name || "匿").slice(0, 1).toUpperCase() }}</span>
+            <span class="avatar c-avatar">{{ (c.author_name || $t("common.anonymous")).slice(0, 1).toUpperCase() }}</span>
             <div class="c-body">
               <div class="c-head">
                 <span class="c-name">{{ c.author_name }}</span>
-                <span v-if="c.author_name === post.author_name" class="chip c-tag">作者</span>
+                <span v-if="c.author_name === post.author_name" class="chip c-tag">{{ $t("post.authorTag") }}</span>
                 <span class="c-time">{{ relativeTime(c.create_time) }}</span>
-                <button v-if="c.author_id === myId" class="c-del" :aria-label="'删除' + word" @click="removeComment(c)">
-                  <Icon name="trash" :size="14" />删除
+                <button v-if="c.author_id === myId" class="c-del" :aria-label="$t('post.deleteLabel', { word })" @click="removeComment(c)">
+                  <Icon name="trash" :size="14" />{{ $t("common.delete") }}
                 </button>
               </div>
               <p class="c-content">{{ c.content }}</p>
             </div>
           </li>
         </ul>
-        <p v-else class="comment-empty">{{ isQuestion ? "还没有人回答，来做第一个吧" : "还没有评论，来说第一句吧" }}</p>
+        <p v-else class="comment-empty">{{ isQuestion ? $t("post.emptyAnswers") : $t("post.emptyComments") }}</p>
       </section>
     </main>
 
@@ -112,18 +112,18 @@
           <div>
             <div class="c-name">{{ communityName }}</div>
             <div v-if="post.community_detail.create_time" class="c-date">
-              创建于 {{ formatDate(post.community_detail.create_time) }}
+              {{ $t("post.createdAt", { date: formatDate(post.community_detail.create_time) }) }}
             </div>
           </div>
         </div>
-        <p v-if="post.community_detail.introduction" class="c-intro">
-          {{ post.community_detail.introduction }}
+        <p v-if="communityIntro" class="c-intro">
+          {{ communityIntro }}
         </p>
       </div>
 
       <div class="card side-card">
-        <p class="side-text">有类似的问题，或者想分享你的经历？</p>
-        <button class="btn btn-primary full" @click="goPublish"><Icon name="pencil" :size="14" />发布帖子</button>
+        <p class="side-text">{{ $t("post.sideText") }}</p>
+        <button class="btn btn-primary full" @click="goPublish"><Icon name="pencil" :size="14" />{{ $t("post.publishPost") }}</button>
       </div>
     </aside>
   </div>
@@ -133,8 +133,10 @@
 import { toggleLike, isLiked } from "@/service/likes";
 import { toggleFavorite, isFavorite } from "@/service/favorites";
 import { getComments, addComment, deleteComment } from "@/service/comments";
-import { communityLabel, communityIcon } from "@/service/communities";
-import { getPostType, displayTitle, isInterviewCommunity, parseInterviewInfo } from "@/service/postType";
+import { communityLabel, communityIcon, communityIntro, isInterviewCommunity } from "@/service/communities";
+import { getPostType, displayTitle, parseInterviewInfo } from "@/service/postType";
+import { relativeTime, formatDate, formatDateTime } from "@/i18n";
+import { setPageTitle } from "@/router";
 
 export default {
   name: "Content",
@@ -161,19 +163,19 @@ export default {
     },
     myInitial() {
       const name = this.$store.getters.username;
-      return name ? name.slice(0, 1).toUpperCase() : "我";
+      return name ? name.slice(0, 1).toUpperCase() : this.$t("common.me");
     },
     isQuestion() {
       return getPostType(this.post) === "question";
     },
     word() {
-      return this.isQuestion ? "回答" : "评论";
+      return this.isQuestion ? this.$t("post.answerWord") : this.$t("post.commentWord");
     },
     title() {
       return displayTitle(this.post);
     },
     interviewInfo() {
-      if (this.isQuestion || !isInterviewCommunity(this.communityName)) return [];
+      if (this.isQuestion || !isInterviewCommunity(this.post.community_detail)) return [];
       return parseInterviewInfo(this.post.content);
     },
     communityIconName() {
@@ -181,6 +183,14 @@ export default {
     },
     communityName() {
       return this.post.community_detail ? communityLabel(this.post.community_detail) : "";
+    },
+    communityIntro() {
+      return this.post.community_detail ? communityIntro(this.post.community_detail) : "";
+    },
+    commentButtonText() {
+      const n = this.comments.length;
+      if (n) return this.isQuestion ? this.$t("post.answersCount", { n }) : this.$t("post.commentsCount", { n });
+      return this.isQuestion ? this.$t("post.writeAnswer") : this.$t("post.commentWord");
     }
   },
   methods: {
@@ -191,17 +201,18 @@ export default {
         .then(response => {
           if (response.code === 1000 && response.data) {
             this.post = response.data;
+            setPageTitle(displayTitle(response.data));
             this.liked = isLiked(response.data.id);
             this.favorited = isFavorite(response.data.id);
             this.loadComments();
           } else {
             this.needLogin = response.code === 1006 || response.code === 1007;
-            this.errorMsg = this.needLogin ? "登录后才能查看帖子" : response.msg || "帖子不存在或已被删除";
+            this.errorMsg = this.needLogin ? this.$t("post.loginToView") : this.$t("post.notFound");
           }
         })
         .catch(error => {
           console.log(error);
-          this.errorMsg = "加载失败，请检查后端是否启动";
+          this.errorMsg = this.$t("post.loadFailed");
         })
         .finally(() => {
           this.loading = false;
@@ -235,24 +246,19 @@ export default {
           this.commentError = "";
         })
         .catch(err => {
-          this.commentError = err.message || "评论失败";
+          this.commentError = err.message || this.$t("errors.unknown");
         });
     },
     removeComment(c) {
-      if (!window.confirm("确定删除这条" + this.word + "吗？")) return;
+      if (!window.confirm(this.$t("post.deleteConfirm", { word: this.word }))) return;
       deleteComment(this.post.id, c.id)
         .then(() => {
           this.comments = this.comments.filter(x => x.id !== c.id);
         })
-        .catch(err => alert(err.message || "删除失败"));
+        .catch(err => alert(err.message || this.$t("errors.unknown")));
     },
     relativeTime(ts) {
-      const diff = (Date.now() - ts) / 1000;
-      if (diff < 60) return "刚刚";
-      if (diff < 3600) return Math.floor(diff / 60) + " 分钟前";
-      if (diff < 86400) return Math.floor(diff / 3600) + " 小时前";
-      if (diff < 86400 * 7) return Math.floor(diff / 86400) + " 天前";
-      return this.formatDate(ts);
+      return relativeTime(ts);
     },
     vote() {
       if (!this.$store.getters.isLogin) {
@@ -264,14 +270,10 @@ export default {
       });
     },
     formatTime(t) {
-      if (!t) return "";
-      const date = new Date(t);
-      if (isNaN(date.getTime())) return "";
-      const pad = n => String(n).padStart(2, "0");
-      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+      return formatDateTime(t);
     },
     formatDate(t) {
-      return this.formatTime(t).slice(0, 10);
+      return formatDate(t);
     },
     goBack() {
       if (window.history.length > 1) {

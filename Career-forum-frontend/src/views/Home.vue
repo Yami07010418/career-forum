@@ -6,11 +6,11 @@
       <div class="card ask-box">
         <div class="ask-row" @click="goPublish('question')">
           <span class="avatar ask-avatar">{{ userInitial }}</span>
-          <div class="ask-input">有什么求职问题想问大家？</div>
+          <div class="ask-input">{{ $t("home.askPlaceholder") }}</div>
         </div>
         <div class="ask-actions">
-          <button class="type-btn type-question" @click="goPublish('question')"><Icon name="help" :size="15" />提问</button>
-          <button class="type-btn type-share" @click="goPublish('share')"><Icon name="pencil" :size="15" />分享经验</button>
+          <button class="type-btn type-question" @click="goPublish('question')"><Icon name="help" :size="15" />{{ $t("home.ask") }}</button>
+          <button class="type-btn type-share" @click="goPublish('share')"><Icon name="pencil" :size="15" />{{ $t("home.shareExp") }}</button>
         </div>
       </div>
 
@@ -23,27 +23,27 @@
             class="tab"
             :class="{ active: typeFilter === t.key }"
             @click="typeFilter = t.key"
-          >{{ t.label }}</span>
+          >{{ $t("type." + t.key) }}</span>
           <span class="divider"></span>
-          <span class="order" :class="{ active: order === 'time' }" @click="selectOrder('time')">最新</span>
-          <span class="order" :class="{ active: order === 'score' }" @click="selectOrder('score')">热门</span>
+          <span class="order" :class="{ active: order === 'time' }" @click="selectOrder('time')">{{ $t("home.latest") }}</span>
+          <span class="order" :class="{ active: order === 'score' }" @click="selectOrder('score')">{{ $t("home.hot") }}</span>
         </div>
 
         <div class="community-select" ref="dropdown">
           <button class="btn select-btn" @click.stop="toggleCommunityList">
             <Icon name="hash" :size="14" />
-            {{ selectCommunity.community_name || "全部社区" }}
+            {{ selectCommunity.community_id ? communityLabel(selectCommunity) : $t("home.allCommunities") }}
             <Icon name="chevron-down" :size="14" />
           </button>
           <ul v-show="showCommunityList" class="select-menu">
-            <li :class="{ active: !selectCommunity.community_id }" @click="chooseCommunity(null)">全部社区</li>
+            <li :class="{ active: !selectCommunity.community_id }" @click="chooseCommunity(null)">{{ $t("home.allCommunities") }}</li>
             <li
               v-for="community in communityList"
               :key="community.community_id"
               :class="{ active: selectCommunity.community_id === community.community_id }"
               @click="chooseCommunity(community)"
             >
-              {{ community.community_name }}
+              {{ communityLabel(community) }}
             </li>
           </ul>
         </div>
@@ -51,34 +51,34 @@
 
       <div v-if="keyword" class="search-hint">
         <span>
-          搜索“{{ keyword }}”：在已加载的 {{ postList.length }} 条帖子中找到 {{ displayList.length }} 条
+          {{ $t("home.searchHint", { keyword, total: postList.length, found: displayList.length }) }}
         </span>
-        <a @click="clearSearch">清除</a>
+        <a @click="clearSearch">{{ $t("home.clear") }}</a>
       </div>
 
       <!-- 帖子列表 -->
       <div class="card list">
         <article v-for="post in displayList" :key="post.id" class="item">
           <div class="item-meta">
-            <span class="type-tag" :class="'tag-' + typeOf(post)">{{ typeOf(post) === "question" ? "提问" : "分享" }}</span>
+            <span class="type-tag" :class="'tag-' + typeOf(post)">{{ $t("type." + typeOf(post)) }}</span>
             <span v-if="communityName(post)" class="chip">{{ communityName(post) }}</span>
             <span class="time">{{ formatTime(post.create_time) }}</span>
             <template v-if="typeOf(post) === 'question'">
-              <span v-if="commentCount(post.id)" class="status status-answered">{{ commentCount(post.id) }} 个回答</span>
-              <span v-else class="status status-pending">待解答</span>
+              <span v-if="commentCount(post.id)" class="status status-answered">{{ $t("home.answersCount", { n: commentCount(post.id) }) }}</span>
+              <span v-else class="status status-pending">{{ $t("home.pending") }}</span>
             </template>
           </div>
 
           <h3 class="item-title" @click="goDetail(post.id)">{{ titleOf(post) }}</h3>
 
           <div class="item-author">
-            <span class="avatar author-avatar">{{ (post.author_name || "匿").slice(0, 1) }}</span>
-            <span class="author-name">{{ post.author_name || "匿名用户" }}</span>
-            <span v-if="typeOf(post) === 'question'" class="author-action">提问</span>
+            <span class="avatar author-avatar">{{ (post.author_name || $t("common.anonymous")).slice(0, 1) }}</span>
+            <span class="author-name">{{ post.author_name || $t("common.anonymous") }}</span>
+            <span v-if="typeOf(post) === 'question'" class="author-action">{{ $t("home.asked") }}</span>
           </div>
 
           <div v-if="interviewInfo(post).length" class="interview-tags">
-            <span v-for="f in interviewInfo(post)" :key="f.field">{{ f.field }}：{{ f.value }}</span>
+            <span v-for="f in interviewInfo(post)" :key="f.key">{{ $t("interview." + f.key) }}: {{ f.value }}</span>
           </div>
 
           <p
@@ -93,37 +93,37 @@
           <!-- 提问帖：有回答就展示第一条，没有就引导回答 -->
           <template v-if="typeOf(post) === 'question'">
             <div v-if="firstAnswer(post.id)" class="answer-preview" @click="goComments(post.id)">
-              <b>{{ firstAnswer(post.id).author_name }} 的回答：</b>{{ firstAnswer(post.id).content }}
+              <b>{{ $t("home.answerBy", { name: firstAnswer(post.id).author_name }) }}</b>{{ firstAnswer(post.id).content }}
             </div>
             <div v-else class="answer-cta">
-              <button class="btn btn-primary" @click="goComments(post.id)"><Icon name="pencil" :size="13" />写回答</button>
-              <span>还没有人回答，来做第一个吧</span>
+              <button class="btn btn-primary" @click="goComments(post.id)"><Icon name="pencil" :size="13" />{{ $t("home.writeAnswer") }}</button>
+              <span>{{ $t("home.noAnswerYet") }}</span>
             </div>
           </template>
-          <a v-else class="read-more" @click="goDetail(post.id)">阅读全文<Icon name="chevron-right" :size="13" /></a>
+          <a v-else class="read-more" @click="goDetail(post.id)">{{ $t("common.readMore") }}<Icon name="chevron-right" :size="13" /></a>
 
           <div class="item-actions">
             <button
               class="like-btn"
               :class="{ liked: liked[post.id] }"
-              :aria-label="liked[post.id] ? '取消点赞' : '点赞'"
+              :aria-label="liked[post.id] ? $t('home.unlike') : $t('home.like')"
               @click="vote(post)"
             >
               <Icon name="thumb-up" :size="15" />
               <span>{{ Math.max(post.vote_num || 0, 0) }}</span>
             </button>
-            <button class="like-btn" :aria-label="typeOf(post) === 'question' ? '查看回答' : '查看评论'" @click="goComments(post.id)">
+            <button class="like-btn" :aria-label="typeOf(post) === 'question' ? $t('home.viewAnswers') : $t('home.viewComments')" @click="goComments(post.id)">
               <Icon name="message" :size="15" />
-              <span>{{ commentCount(post.id) || (typeOf(post) === "question" ? "回答" : "评论") }}</span>
+              <span>{{ commentCount(post.id) || (typeOf(post) === "question" ? $t("home.answer") : $t("home.comment")) }}</span>
             </button>
             <button
               class="like-btn"
               :class="{ liked: favorites[post.id] }"
-              :aria-label="favorites[post.id] ? '取消收藏' : '收藏'"
+              :aria-label="favorites[post.id] ? $t('home.unfavorite') : $t('home.favorite')"
               @click="toggleFav(post)"
             >
               <Icon name="bookmark" :size="15" />
-              <span>{{ favorites[post.id] ? "已收藏" : "收藏" }}</span>
+              <span>{{ favorites[post.id] ? $t("home.favorited") : $t("home.favorite") }}</span>
             </button>
           </div>
         </article>
@@ -132,31 +132,31 @@
         <div v-if="!loading && displayList.length === 0" class="empty">
           <template v-if="needLogin">
             <Icon name="lock" :size="28" />
-            <p>登录后即可浏览社区里的问题和经验</p>
-            <button class="btn btn-primary" @click="goLogin">去登录</button>
+            <p>{{ $t("home.emptyLogin") }}</p>
+            <button class="btn btn-primary" @click="goLogin">{{ $t("common.goLogin") }}</button>
           </template>
           <template v-else-if="keyword">
             <Icon name="search" :size="28" />
-            <p>没有找到相关帖子，换个关键词试试</p>
+            <p>{{ $t("home.emptySearch") }}</p>
           </template>
           <template v-else-if="typeFilter === 'question'">
             <Icon name="help" :size="28" />
-            <p>已加载的帖子里还没有提问</p>
-            <button class="btn btn-primary" @click="goPublish('question')">提一个问题</button>
+            <p>{{ $t("home.emptyQuestion") }}</p>
+            <button class="btn btn-primary" @click="goPublish('question')">{{ $t("home.askOne") }}</button>
           </template>
           <template v-else>
             <Icon name="inbox" :size="28" />
-            <p>这里还没有帖子，来发第一篇吧</p>
-            <button class="btn btn-primary" @click="goPublish('share')">分享经验</button>
+            <p>{{ $t("home.emptyAll") }}</p>
+            <button class="btn btn-primary" @click="goPublish('share')">{{ $t("home.shareExp") }}</button>
           </template>
         </div>
 
         <div v-if="postList.length > 0" class="load-more">
-          <span v-if="loading">加载中…</span>
-          <span v-else-if="noMore" class="no-more">没有更多了</span>
-          <a v-else @click="loadMore">加载更多<Icon name="chevron-down" :size="13" /></a>
+          <span v-if="loading">{{ $t("common.loading") }}</span>
+          <span v-else-if="noMore" class="no-more">{{ $t("common.noMore") }}</span>
+          <a v-else @click="loadMore">{{ $t("common.loadMore") }}<Icon name="chevron-down" :size="13" /></a>
         </div>
-        <div v-else-if="loading" class="load-more"><span>加载中…</span></div>
+        <div v-else-if="loading" class="load-more"><span>{{ $t("common.loading") }}</span></div>
       </div>
     </main>
 
@@ -165,53 +165,53 @@
       <div class="banner">
         <span class="banner-circle big"></span>
         <span class="banner-circle small"></span>
-        <h2>一起准备日本就职</h2>
-        <p>分享经验，交换情报，互相打气</p>
+        <h2>{{ $t("home.bannerTitle") }}</h2>
+        <p>{{ $t("home.bannerSub") }}</p>
         <div class="banner-stats">
           <div>
             <b>{{ communityList.length || "-" }}</b>
-            <span>个社区</span>
+            <span>{{ $t("home.communityCount") }}</span>
           </div>
           <div>
-            <b>{{ isLogin ? "已登录" : "游客" }}</b>
-            <span>当前身份</span>
+            <b>{{ isLogin ? $t("home.loggedIn") : $t("home.guest") }}</b>
+            <span>{{ $t("home.identity") }}</span>
           </div>
         </div>
       </div>
 
       <div class="card quick">
         <div class="quick-item" @click="goPublish('question')">
-          <span class="quick-icon q"><Icon name="help" :size="18" /></span>提问
+          <span class="quick-icon q"><Icon name="help" :size="18" /></span>{{ $t("home.quickAsk") }}
         </div>
         <div class="quick-item" @click="goPublish('share')">
-          <span class="quick-icon s"><Icon name="pencil" :size="18" /></span>分享
+          <span class="quick-icon s"><Icon name="pencil" :size="18" /></span>{{ $t("home.quickShare") }}
         </div>
         <div class="quick-item" @click="scrollTop">
-          <span class="quick-icon"><Icon name="arrow-up" :size="18" /></span>回顶部
+          <span class="quick-icon"><Icon name="arrow-up" :size="18" /></span>{{ $t("home.toTop") }}
         </div>
       </div>
 
       <div class="card side-card">
         <div class="side-head">
-          <span class="side-title"><Icon name="help" :size="16" class="warn" />等你来答</span>
+          <span class="side-title"><Icon name="help" :size="16" class="warn" />{{ $t("home.waitingTitle") }}</span>
         </div>
         <ul class="waiting">
           <li v-for="post in waitingQuestions" :key="post.id">
             <span class="w-title" @click="goDetail(post.id)">{{ titleOf(post) }}</span>
-            <a class="w-go" @click="goComments(post.id)"><Icon name="pencil" :size="12" />去回答</a>
+            <a class="w-go" @click="goComments(post.id)"><Icon name="pencil" :size="12" />{{ $t("home.goAnswer") }}</a>
           </li>
         </ul>
         <p v-if="waitingQuestions.length === 0" class="side-empty">
-          {{ needLogin ? "登录后查看" : "暂时没有待回答的问题" }}
+          {{ needLogin ? $t("home.loginToView") : $t("home.noWaiting") }}
         </p>
       </div>
 
       <div class="card side-card">
         <div class="side-head">
-          <span class="side-title"><Icon name="flame" :size="16" class="acc" />热榜</span>
+          <span class="side-title"><Icon name="flame" :size="16" class="acc" />{{ $t("home.hotTitle") }}</span>
           <div class="mini-tabs">
-            <span :class="{ active: hotTab === 'recent' }" @click="hotTab = 'recent'">近期</span>
-            <span :class="{ active: hotTab === 'all' }" @click="hotTab = 'all'">持续</span>
+            <span :class="{ active: hotTab === 'recent' }" @click="hotTab = 'recent'">{{ $t("home.recent") }}</span>
+            <span :class="{ active: hotTab === 'all' }" @click="hotTab = 'all'">{{ $t("home.lasting") }}</span>
           </div>
         </div>
         <ol class="rank">
@@ -221,13 +221,13 @@
           </li>
         </ol>
         <p v-if="currentHotList.length === 0" class="side-empty">
-          {{ needLogin ? "登录后查看热榜" : "暂无数据" }}
+          {{ needLogin ? $t("home.loginToView") : $t("home.noData") }}
         </p>
       </div>
 
       <div class="card side-card">
         <div class="side-head">
-          <span class="side-title">社区</span>
+          <span class="side-title">{{ $t("home.communityTitle") }}</span>
         </div>
         <ul class="communities">
           <li
@@ -237,12 +237,12 @@
             @click="chooseCommunity(community)"
           >
             <span class="c-icon"><Icon :name="community.icon" :size="14" /></span>
-            <span class="c-name">{{ community.community_name }}</span>
+            <span class="c-name">{{ communityLabel(community) }}</span>
             <Icon name="chevron-right" :size="14" class="c-arrow" />
           </li>
         </ul>
         <p v-if="communityList.length === 0" class="side-empty">
-          {{ needLogin ? "登录后查看社区" : "暂无社区" }}
+          {{ needLogin ? $t("home.loginToView") : $t("home.noCommunity") }}
         </p>
       </div>
     </aside>
@@ -253,8 +253,9 @@
 import { toggleLike, readLiked } from "@/service/likes";
 import { toggleFavorite, readFavorites } from "@/service/favorites";
 import { countComments, firstComment } from "@/service/comments";
-import { normalizeCommunities, communityLabel } from "@/service/communities";
-import { getPostType, displayTitle, excerptText, parseInterviewInfo, isInterviewCommunity } from "@/service/postType";
+import { normalizeCommunities, communityLabel, isInterviewCommunity } from "@/service/communities";
+import { getPostType, displayTitle, excerptText, parseInterviewInfo } from "@/service/postType";
+import { relativeTime } from "@/i18n";
 
 const CODE_SUCCESS = 1000;
 const CODE_INVALID_TOKEN = 1006;
@@ -280,11 +281,7 @@ export default {
       liked: {},
       favorites: {},
       typeFilter: "all",
-      typeTabs: [
-        { key: "all", label: "全部" },
-        { key: "question", label: "提问" },
-        { key: "share", label: "分享" }
-      ]
+      typeTabs: [{ key: "all" }, { key: "question" }, { key: "share" }]
     };
   },
   computed: {
@@ -293,7 +290,7 @@ export default {
     },
     userInitial() {
       const name = this.$store.getters.username;
-      return name ? name.slice(0, 1).toUpperCase() : "我";
+      return name ? name.slice(0, 1).toUpperCase() : this.$t("common.me");
     },
     keyword() {
       return (this.$route.query.q || "").trim();
@@ -397,23 +394,17 @@ export default {
         })
         .catch(error => console.error(error));
     },
+    communityOf(post) {
+      return post.community_detail || { community_name: post.community_name };
+    },
     communityName(post) {
-      return communityLabel(post.community_detail || { community_name: post.community_name });
+      return communityLabel(this.communityOf(post));
+    },
+    communityLabel(community) {
+      return communityLabel(community);
     },
     formatTime(t) {
-      if (!t) return "";
-      const date = new Date(t);
-      if (isNaN(date.getTime())) return "";
-      const diff = (Date.now() - date.getTime()) / 1000;
-      if (diff < 60) return "刚刚";
-      if (diff < 3600) return Math.floor(diff / 60) + " 分钟前";
-      if (diff < 86400) return Math.floor(diff / 3600) + " 小时前";
-      if (diff < 86400 * 2) return "昨天";
-      if (diff < 86400 * 7) return Math.floor(diff / 86400) + " 天前";
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, "0");
-      const d = String(date.getDate()).padStart(2, "0");
-      return y === new Date().getFullYear() ? `${m}-${d}` : `${y}-${m}-${d}`;
+      return relativeTime(t);
     },
     goPublish(type) {
       this.$router.push({ name: "Publish", query: type ? { type } : {} });
@@ -440,7 +431,7 @@ export default {
       return excerptText(post.content);
     },
     interviewInfo(post) {
-      if (getPostType(post) !== "share" || !isInterviewCommunity(this.communityName(post))) return [];
+      if (getPostType(post) !== "share" || !isInterviewCommunity(this.communityOf(post))) return [];
       return parseInterviewInfo(post.content);
     },
     firstAnswer(id) {

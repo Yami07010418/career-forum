@@ -5,34 +5,36 @@
         <span class="brand-mark"><Icon name="briefcase" :size="20" /></span>
         <span class="brand-tag">Career-forum</span>
       </div>
-      <h2 class="auth-title">欢迎回来</h2>
-      <p class="auth-sub">登录后参与讨论、发布问题和面经</p>
+      <h2 class="auth-title">{{ $t("auth.welcome") }}</h2>
+      <p class="auth-sub">{{ $t("auth.loginSub") }}</p>
 
       <form @submit.prevent="submit">
         <label class="field">
-          <span>用户名</span>
-          <input v-model.trim="username" type="text" placeholder="请输入用户名" autocomplete="username" />
+          <span>{{ $t("auth.username") }}</span>
+          <input v-model.trim="username" type="text" :placeholder="$t('auth.usernamePlaceholder')" autocomplete="username" />
         </label>
         <label class="field">
-          <span>密码</span>
-          <input v-model="password" type="password" placeholder="请输入密码" autocomplete="current-password" />
+          <span>{{ $t("auth.password") }}</span>
+          <input v-model="password" type="password" :placeholder="$t('auth.passwordPlaceholder')" autocomplete="current-password" />
         </label>
 
         <div v-if="errorMsg" class="form-error">{{ errorMsg }}</div>
 
         <button type="submit" class="btn btn-primary submit" :disabled="submitting">
-          {{ submitting ? "登录中…" : "登录" }}
+          {{ submitting ? $t("auth.loggingIn") : $t("common.login") }}
         </button>
       </form>
 
       <p class="auth-switch">
-        还没有账号？<router-link :to="{ name: 'SignUp' }">去注册</router-link>
+        {{ $t("auth.noAccount") }}<router-link :to="{ name: 'SignUp' }">{{ $t("auth.goSignup") }}</router-link>
       </p>
     </div>
   </div>
 </template>
 
 <script>
+import { errorText } from "@/i18n";
+
 export default {
   name: "Login",
   data() {
@@ -54,7 +56,7 @@ export default {
   methods: {
     submit() {
       if (!this.username || !this.password) {
-        this.errorMsg = "请输入用户名和密码";
+        this.errorMsg = this.$t("auth.errEnterBoth");
         return;
       }
       this.submitting = true;
@@ -72,12 +74,12 @@ export default {
             this.$store.commit("login", res.data);
             this.$router.push({ path: this.$route.query.redirect || "/" });
           } else {
-            this.errorMsg = res.msg || "登录失败";
+            this.errorMsg = errorText(res, "auth.errLoginFailed");
           }
         })
         .catch(error => {
           console.log(error);
-          this.errorMsg = "登录请求失败，请检查后端是否启动";
+          this.errorMsg = this.$t("auth.errRequest");
         })
         .finally(() => {
           this.submitting = false;

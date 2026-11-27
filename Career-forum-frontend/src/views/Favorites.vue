@@ -1,36 +1,36 @@
 <template>
   <div class="favorites">
     <div class="head">
-      <h2><Icon name="bookmark" :size="20" />我的收藏</h2>
-      <span class="count">共 {{ list.length }} 篇</span>
+      <h2><Icon name="bookmark" :size="20" />{{ $t("favorites.heading") }}</h2>
+      <span class="count">{{ $t("favorites.count", { n: list.length }) }}</span>
     </div>
 
     <div class="card list">
       <article v-for="item in list" :key="item.id" class="item">
         <div class="item-meta">
           <span v-if="item.community_name" class="chip">{{ labelOf(item) }}</span>
-          <span class="time">收藏于 {{ formatDate(item.saved_at) }}</span>
+          <span class="time">{{ $t("favorites.savedAt", { date: formatDate(item.saved_at) }) }}</span>
         </div>
         <h3 class="item-title" @click="goDetail(item.id)">{{ titleOf(item) }}</h3>
         <p class="item-excerpt" @click="goDetail(item.id)">{{ item.content }}</p>
         <div class="item-foot">
           <span class="author">
-            <span class="avatar author-avatar">{{ (item.author_name || "匿").slice(0, 1) }}</span>
-            {{ item.author_name || "匿名用户" }}
+            <span class="avatar author-avatar">{{ (item.author_name || $t("common.anonymous")).slice(0, 1) }}</span>
+            {{ item.author_name || $t("common.anonymous") }}
           </span>
-          <button class="remove" @click="remove(item)"><Icon name="x" :size="14" />取消收藏</button>
+          <button class="remove" @click="remove(item)"><Icon name="x" :size="14" />{{ $t("favorites.remove") }}</button>
         </div>
       </article>
 
       <div v-if="list.length === 0" class="empty">
         <Icon name="bookmark" :size="30" />
-        <p>还没有收藏的帖子</p>
-        <span>在帖子下方点“收藏”，就能在这里找到它</span>
-        <button class="btn btn-primary" @click="$router.push('/')">去首页逛逛</button>
+        <p>{{ $t("favorites.empty") }}</p>
+        <span>{{ $t("favorites.emptyHint") }}</span>
+        <button class="btn btn-primary" @click="$router.push('/')">{{ $t("favorites.browse") }}</button>
       </div>
     </div>
 
-    <p class="note">收藏目前保存在当前浏览器中，换浏览器或清除缓存后会丢失。</p>
+    <p class="note">{{ $t("favorites.note") }}</p>
   </div>
 </template>
 

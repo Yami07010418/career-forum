@@ -1,5 +1,6 @@
 import axios from './api';
 import store from '../store';
+import { errorText } from '../i18n';
 
 // 记录当前用户点过赞的帖子（存在浏览器本地，按用户区分）
 // 后端目前不返回“我是否赞过”，所以换浏览器或清缓存后状态会丢失
@@ -53,7 +54,7 @@ export function toggleLike(post, onChange) {
     .then(res => {
       if (!res || res.code !== 1000) {
         apply(liked, -delta);
-        alert((res && res.msg) || '点赞失败');
+        alert(errorText(res, 'errors.voteFailed'));
       }
     })
     .catch(err => {

@@ -7,8 +7,8 @@
       </div>
 
       <nav class="nav">
-        <router-link to="/" exact class="nav-item">首页</router-link>
-        <router-link to="/publish" class="nav-item">发帖</router-link>
+        <router-link to="/" exact class="nav-item">{{ $t("common.home") }}</router-link>
+        <router-link to="/publish" class="nav-item">{{ $t("common.publish") }}</router-link>
       </nav>
 
       <div class="search">
@@ -17,26 +17,46 @@
           v-model.trim="keyword"
           type="text"
           class="s-input"
-          placeholder="搜索已加载的帖子标题和内容"
+          :placeholder="$t('common.searchPlaceholder')"
           @keyup.enter="doSearch"
         />
-        <button v-if="keyword" class="s-clear" aria-label="清空搜索" @click="clearSearch">
+        <button v-if="keyword" class="s-clear" :aria-label="$t('common.clearSearch')" @click="clearSearch">
           <Icon name="x" :size="14" />
         </button>
       </div>
 
       <div class="actions">
+        <!-- 语言切换 -->
+        <div class="lang-box" ref="lang">
+          <button class="lang-btn" :aria-label="$t('common.language')" @click.stop="showLang = !showLang">
+            <Icon name="world" :size="16" />
+            <span class="lang-name">{{ currentLangName }}</span>
+            <Icon name="chevron-down" :size="13" />
+          </button>
+          <ul v-show="showLang" class="lang-menu">
+            <li
+              v-for="l in locales"
+              :key="l.code"
+              :class="{ active: l.code === $i18n.locale }"
+              @click="changeLang(l.code)"
+            >
+              <span>{{ l.name }}</span>
+              <Icon v-if="l.code === $i18n.locale" name="check" :size="14" />
+            </li>
+          </ul>
+        </div>
+
         <template v-if="!isLogin">
-          <button class="btn" @click="goLogin">登录</button>
-          <button class="btn btn-primary" @click="goSignUp">注册</button>
+          <button class="btn" @click="goLogin">{{ $t("common.login") }}</button>
+          <button class="btn btn-primary" @click="goSignUp">{{ $t("common.signup") }}</button>
         </template>
         <div v-else class="user-box">
           <span class="avatar user-avatar">{{ initial }}</span>
           <span class="user-name">{{ currUsername }}</span>
           <Icon name="chevron-down" :size="14" class="caret" />
           <div class="dropdown">
-            <router-link :to="{ name: 'Favorites' }"><Icon name="bookmark" :size="15" />我的收藏</router-link>
-            <a @click="goLogout"><Icon name="logout" :size="15" />退出登录</a>
+            <router-link :to="{ name: 'Favorites' }"><Icon name="bookmark" :size="15" />{{ $t("common.myFavorites") }}</router-link>
+            <a @click="goLogout"><Icon name="logout" :size="15" />{{ $t("common.logout") }}</a>
           </div>
         </div>
       </div>
@@ -45,15 +65,25 @@
 </template>
 
 <script>
+import { LOCALES, setLocale } from "@/i18n";
+
 export default {
   name: "HeadBar",
   data() {
     return {
-      keyword: this.$route.query.q || ""
+      keyword: this.$route.query.q || "",
+      showLang: false,
+      locales: LOCALES
     };
   },
   created() {
     this.$store.commit("init");
+  },
+  mounted() {
+    document.addEventListener("click", this.closeLang);
+  },
+  beforeDestroy() {
+    document.removeEventListener("click", this.closeLang);
   },
   computed: {
     isLogin() {
@@ -63,7 +93,11 @@ export default {
       return this.$store.getters.username || "";
     },
     initial() {
-      return (this.currUsername || "我").slice(0, 1).toUpperCase();
+      return (this.currUsername || this.$t("common.me")).slice(0, 1).toUpperCase();
+    },
+    currentLangName() {
+      const l = LOCALES.find(x => x.code === this.$i18n.locale);
+      return l ? l.name : "";
     }
   },
   watch: {
@@ -72,6 +106,13 @@ export default {
     }
   },
   methods: {
+    changeLang(code) {
+      setLocale(code);
+      this.showLang = false;
+    },
+    closeLang(e) {
+      if (this.$refs.lang && !this.$refs.lang.contains(e.target)) this.showLang = false;
+    },
     goIndex() {
       this.$router.push({ name: "Home" });
     },
@@ -236,6 +277,60 @@ export default {
   flex: none;
 }
 
+.lang-box {
+  position: relative;
+
+  .lang-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: 17px;
+    background: transparent;
+    color: var(--sub);
+    font-size: 13px;
+
+    &:hover {
+      background: var(--page);
+      color: var(--acc);
+    }
+  }
+
+  .lang-menu {
+    position: absolute;
+    top: 40px;
+    right: 0;
+    z-index: 20;
+    min-width: 140px;
+    padding: 6px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 8px 24px rgba(24, 35, 58, 0.1);
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+
+      &:hover {
+        background: var(--page);
+      }
+
+      &.active {
+        color: var(--acc);
+        background: var(--chip);
+      }
+    }
+  }
+}
+
 .user-box {
   position: relative;
   display: flex;
@@ -299,6 +394,7 @@ export default {
 
 @media (max-width: 760px) {
   .nav,
+  .lang-name,
   .user-name {
     display: none;
   }

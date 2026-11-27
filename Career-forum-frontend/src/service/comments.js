@@ -1,4 +1,5 @@
 import store from '../store';
+import i18n from '../i18n';
 
 /*
  * 评论功能（纯前端版本）
@@ -47,8 +48,8 @@ export function getComments(postId) {
 
 export function addComment(postId, content) {
   const text = (content || '').trim();
-  if (!text) return Promise.reject(new Error('评论内容不能为空'));
-  if (!store.getters.isLogin) return Promise.reject(new Error('请先登录'));
+  if (!text) return Promise.reject(new Error(i18n.t('post.commentEmpty')));
+  if (!store.getters.isLogin) return Promise.reject(new Error(i18n.t('post.loginFirst')));
 
   const all = readAll();
   const id = String(postId);
@@ -56,7 +57,7 @@ export function addComment(postId, content) {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     post_id: id,
     author_id: String(store.getters.userID),
-    author_name: store.getters.username || '匿名用户',
+    author_name: store.getters.username || i18n.t('common.anonymous'),
     content: text,
     create_time: Date.now()
   };
@@ -73,7 +74,7 @@ export function deleteComment(postId, commentId) {
   const before = all[id] || [];
   const target = before.find(c => c.id === commentId);
   if (!target) return Promise.resolve();
-  if (target.author_id !== me) return Promise.reject(new Error('只能删除自己的评论'));
+  if (target.author_id !== me) return Promise.reject(new Error(i18n.t('post.deleteOwnOnly')));
   all[id] = before.filter(c => c.id !== commentId);
   writeAll(all);
   return Promise.resolve();

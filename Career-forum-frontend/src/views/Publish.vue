@@ -2,26 +2,26 @@
   <div class="publish">
     <main class="card editor">
       <div class="editor-head">
-        <h2>发布帖子</h2>
-        <p>提一个求职问题，或者分享你的经验和面经</p>
+        <h2>{{ $t("publish.heading") }}</h2>
+        <p>{{ $t("publish.sub") }}</p>
       </div>
 
       <div class="field">
-        <span class="label">类型</span>
+        <span class="label">{{ $t("publish.type") }}</span>
         <div class="type-cards">
           <div class="type-card t-question" :class="{ active: type === 'question' }" @click="setType('question')">
-            <div class="t-name"><Icon name="help" :size="16" />提问</div>
-            <div class="t-desc">有问题，想听大家的建议</div>
+            <div class="t-name"><Icon name="help" :size="16" />{{ $t("type.question") }}</div>
+            <div class="t-desc">{{ $t("publish.questionDesc") }}</div>
           </div>
           <div class="type-card t-share" :class="{ active: type === 'share' }" @click="setType('share')">
-            <div class="t-name"><Icon name="pencil" :size="16" />分享</div>
-            <div class="t-desc">经验、面经、心得和资料</div>
+            <div class="t-name"><Icon name="pencil" :size="16" />{{ $t("type.share") }}</div>
+            <div class="t-desc">{{ $t("publish.shareDesc") }}</div>
           </div>
         </div>
       </div>
 
       <div class="field">
-        <span class="label">社区</span>
+        <span class="label">{{ $t("publish.community") }}</span>
         <div class="community-options">
           <span
             v-for="community in communityList"
@@ -30,66 +30,57 @@
             :class="{ active: selectCommunity.community_id === community.community_id }"
             @click="setCommunity(community)"
           >
-            <Icon :name="community.icon" :size="13" />{{ community.community_name }}
+            <Icon :name="community.icon" :size="13" />{{ communityLabel(community) }}
           </span>
-          <span v-if="communityList.length === 0" class="hint">社区列表加载中或加载失败</span>
+          <span v-if="communityList.length === 0" class="hint">{{ $t("publish.communityLoading") }}</span>
         </div>
       </div>
 
       <div class="field">
-        <span class="label">{{ isQuestion ? "问题" : "标题" }}</span>
+        <span class="label">{{ isQuestion ? $t("publish.questionLabel") : $t("publish.titleLabel") }}</span>
         <div class="input-wrap">
           <input
             v-model="title"
             type="text"
             :maxlength="titleLimit"
-            :placeholder="isQuestion ? '用一句话说清楚你的问题，比如：N2 刚过，日语面试会不会跟不上？' : '给你的经验起个标题，比如：乐天 IT 岗二面面经'"
+            :placeholder="isQuestion ? $t('publish.questionPlaceholder') : $t('publish.titlePlaceholder')"
           />
           <span class="counter">{{ title.length }}/{{ titleLimit }}</span>
         </div>
       </div>
 
       <div class="field">
-        <span class="label">{{ isQuestion ? "补充说明" : "正文" }}</span>
+        <span class="label">{{ isQuestion ? $t("publish.detailLabel") : $t("publish.bodyLabel") }}</span>
         <div class="input-wrap">
           <textarea
             v-model="content"
             :maxlength="contentMax"
             rows="12"
-            :placeholder="isQuestion ? '补充你的背景和具体情况' : '写下你的经验、过程和建议'"
+            :placeholder="isQuestion ? $t('publish.detailPlaceholder') : $t('publish.bodyPlaceholder')"
           ></textarea>
           <span class="counter textarea-counter">{{ content.length }}/{{ contentMax }}</span>
         </div>
         <p v-if="isInterview" class="field-tip">
-          按模板填写公司、岗位、轮次和结果，首页会把它们显示成小标签。
+          {{ $t("publish.interviewTip") }}
         </p>
       </div>
 
       <div v-if="errorMsg" class="form-error">{{ errorMsg }}</div>
 
       <div class="editor-foot">
-        <button class="btn" @click="cancel">取消</button>
+        <button class="btn" @click="cancel">{{ $t("common.cancel") }}</button>
         <button class="btn btn-primary" :disabled="submitting" @click="submit">
           <Icon :name="isQuestion ? 'help' : 'pencil'" :size="14" />
-          {{ submitting ? "发布中…" : isQuestion ? "发布问题" : "发布分享" }}
+          {{ submitting ? $t("publish.publishing") : isQuestion ? $t("publish.publishQuestion") : $t("publish.publishShare") }}
         </button>
       </div>
     </main>
 
     <aside class="side">
       <div class="card tips">
-        <h3><Icon name="file-text" :size="16" />{{ isQuestion ? "怎样提问更容易得到回答" : "分享小建议" }}</h3>
-        <ul v-if="isQuestion">
-          <li><b>标题就是问题</b>：一句话说清楚你想知道什么，最好以问号结尾。</li>
-          <li><b>说明背景</b>：年级、专业方向、日语水平、目标公司类型。</li>
-          <li><b>具体一点</b>：写清楚你已经试过什么、卡在哪里。</li>
-          <li><b>友善交流</b>：对事不对人，记得感谢回答你的人。</li>
-        </ul>
-        <ul v-else>
-          <li><b>面经</b>：发到“面试”相关社区，按模板写公司、岗位、轮次和结果。</li>
-          <li><b>写过程</b>：时间线、准备方法、踩过的坑，比结论更有用。</li>
-          <li><b>尊重隐私</b>：不要公开面试官或他人的姓名、联系方式。</li>
-          <li><b>友善交流</b>：禁止人身攻击和广告。</li>
+        <h3><Icon name="file-text" :size="16" />{{ isQuestion ? $t("publish.tipsQuestionTitle") : $t("publish.tipsShareTitle") }}</h3>
+        <ul>
+          <li v-for="(tip, i) in tips" :key="i"><b>{{ tip.title }}</b>{{ tip.text }}</li>
         </ul>
       </div>
     </aside>
@@ -97,14 +88,9 @@
 </template>
 
 <script>
-import {
-  buildTitle,
-  isInterviewCommunity,
-  QUESTION_PREFIX,
-  QUESTION_TEMPLATE,
-  INTERVIEW_TEMPLATE
-} from "@/service/postType";
-import { normalizeCommunities } from "@/service/communities";
+import { buildTitle, QUESTION_PREFIX, questionTemplate, interviewTemplate } from "@/service/postType";
+import { normalizeCommunities, communityLabel, isInterviewCommunity } from "@/service/communities";
+import { tm, errorText } from "@/i18n";
 
 export default {
   name: "Publish",
@@ -127,16 +113,19 @@ export default {
       return this.type === "question";
     },
     isInterview() {
-      return !this.isQuestion && isInterviewCommunity(this.selectCommunity.community_name);
+      return !this.isQuestion && isInterviewCommunity(this.selectCommunity);
     },
     // 提问帖要给【提问】前缀留出长度
     titleLimit() {
       return this.isQuestion ? this.titleMax - QUESTION_PREFIX.length : this.titleMax;
     },
     currentTemplate() {
-      if (this.isQuestion) return QUESTION_TEMPLATE;
-      if (this.isInterview) return INTERVIEW_TEMPLATE;
+      if (this.isQuestion) return questionTemplate();
+      if (this.isInterview) return interviewTemplate();
       return "";
+    },
+    tips() {
+      return tm(this.isQuestion ? "publish.tipsQuestion" : "publish.tipsShare") || [];
     }
   },
   watch: {
@@ -148,9 +137,16 @@ export default {
     },
     selectCommunity() {
       this.errorMsg = "";
+    },
+    // 切换语言时，如果正文还是没改过的模板，就换成新语言的模板
+    "$i18n.locale"() {
+      this.applyTemplate();
     }
   },
   methods: {
+    communityLabel(community) {
+      return communityLabel(community);
+    },
     setType(type) {
       this.type = type;
       this.applyTemplate();
@@ -169,16 +165,16 @@ export default {
     },
     submit() {
       if (!this.selectCommunity.community_id) {
-        this.errorMsg = "请先选择一个社区";
+        this.errorMsg = this.$t("publish.errChooseCommunity");
         return;
       }
       if (!this.title.trim()) {
-        this.errorMsg = this.isQuestion ? "请填写你的问题" : "请填写标题";
+        this.errorMsg = this.isQuestion ? this.$t("publish.errFillQuestion") : this.$t("publish.errFillTitle");
         return;
       }
       const content = this.content.trim();
       if (!content || content === this.currentTemplate.trim()) {
-        this.errorMsg = this.isQuestion ? "请补充一下具体情况" : "请填写正文";
+        this.errorMsg = this.isQuestion ? this.$t("publish.errFillDetail") : this.$t("publish.errFillBody");
         return;
       }
       this.submitting = true;
@@ -195,12 +191,12 @@ export default {
           if (response.code === 1000) {
             this.$router.push({ path: "/" });
           } else {
-            this.errorMsg = typeof response.msg === "string" ? response.msg : "发布失败";
+            this.errorMsg = errorText(response, "publish.errFailed");
           }
         })
         .catch(error => {
           console.log(error);
-          this.errorMsg = "发布请求失败，请检查后端是否启动";
+          this.errorMsg = this.$t("publish.errRequest");
         })
         .finally(() => {
           this.submitting = false;
@@ -404,6 +400,7 @@ export default {
     }
 
     b {
+      display: block;
       color: var(--text);
       font-weight: 600;
     }

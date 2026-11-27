@@ -1,62 +1,71 @@
 /*
- * 社区显示配置（纯前端版本）
- * 社区数据来自后端 /community 接口。在后端改名之前，前端按 community_id 把名字换成新名单，
- * 并控制排序、图标和隐藏。等后端数据库改好后，这里的 name 和后端一致，留着也不影响。
- *
- * 数据库现状（2026-11-22）：
- *   1 ES          → ES · 简历
- *   2 情报收集     → 公司情报
- *   3 面试经验     → 面试
- *   4 日语学习     → 日语学习
- *   5 计算机学习   → 技术准备
- *   在日生活       → 后端新增（计划 community_id = 6），按名字自动匹配
+ * 社区显示配置
+ * 社区数据来自后端 /community 接口（community_id 1~6）。
+ * 前端按 community_id 决定图标和顺序；显示名和简介放在语言包里，支持日语、中文、英语。
  */
 
-const BY_ID = {
-  1: { name: 'ES · 简历', icon: 'file-text', order: 1 },
-  3: { name: '面试', icon: 'users', order: 2 },
-  5: { name: '技术准备', icon: 'code', order: 3 },
-  2: { name: '公司情报', icon: 'building', order: 4 },
-  4: { name: '日语学习', icon: 'language', order: 5 }
-};
+import i18n from '../i18n';
 
-// 后端新增的社区 ID 未知，先按名字匹配
-const BY_NAME = {
-  在日生活: { name: '在日生活', icon: 'home', order: 6 }
+// 社区的图标和顺序；显示名和简介在语言包 i18n/*.js 的 community 里，按 ID 取
+const BY_ID = {
+  1: { icon: 'file-text', order: 1 },
+  3: { icon: 'users', order: 2 },
+  5: { icon: 'code', order: 3 },
+  2: { icon: 'building', order: 4 },
+  4: { icon: 'language', order: 5 },
+  6: { icon: 'home', order: 6 }
 };
 
 // 只有名字没有 ID 时（比如旧的收藏记录），按后端原名找回 ID
-const OLD_NAME_TO_ID = { ES: 1, 情报收集: 2, 面试经验: 3, 日语学习: 4, 计算机学习: 5 };
+const NAME_TO_ID = {
+  ES: 1, 'ES · 简历': 1,
+  情报收集: 2, 公司情报: 2,
+  面试经验: 3, 面试: 3,
+  日语学习: 4,
+  计算机学习: 5, 技术准备: 5,
+  在日生活: 6
+};
 
 // 暂时不让选的社区（需要隐藏某个社区时把它的 ID 填进来）
 const HIDDEN_IDS = [];
 
-function metaOf(community) {
+export function communityId(community) {
   if (!community) return null;
-  const id = community.community_id || OLD_NAME_TO_ID[community.community_name];
-  return BY_ID[id] || BY_NAME[community.community_name] || null;
+  return community.community_id || NAME_TO_ID[community.community_name] || null;
 }
 
-// 显示名：有配置用配置，没有就用后端原名
+// 显示名：语言包里有就用当前语言，没有就用后端原名
 export function communityLabel(community) {
-  const meta = metaOf(community);
-  return (meta && meta.name) || (community && community.community_name) || '';
+  const id = communityId(community);
+  if (id && i18n.te(`community.names.${id}`)) return i18n.t(`community.names.${id}`);
+  return (community && community.community_name) || '';
+}
+
+// 简介：语言包里有就用当前语言，没有就用后端原文
+export function communityIntro(community) {
+  const id = communityId(community);
+  if (id && i18n.te(`community.intros.${id}`)) return i18n.t(`community.intros.${id}`);
+  return (community && community.introduction) || '';
 }
 
 export function communityIcon(community) {
-  const meta = metaOf(community);
+  const meta = BY_ID[communityId(community)];
   return (meta && meta.icon) || 'hash';
 }
 
-// 处理后端返回的社区列表：去掉隐藏的、换成新名字、按新顺序排列
+// “面试”社区里的分享帖按面经处理
+export function isInterviewCommunity(community) {
+  return communityId(community) === 3;
+}
+
+// 处理后端返回的社区列表：去掉隐藏的、加上图标、按顺序排列。
+// 显示名不在这里固定下来，页面用 communityLabel() 取，这样切换语言时会跟着变
 export function normalizeCommunities(list) {
   return (list || [])
     .filter(c => !HIDDEN_IDS.includes(c.community_id))
-    .map(c => ({
-      ...c,
-      community_name: communityLabel(c),
-      icon: communityIcon(c),
-      _order: (metaOf(c) && metaOf(c).order) || 99
-    }))
+    .map(c => {
+      const meta = BY_ID[communityId(c)];
+      return { ...c, icon: communityIcon(c), _order: (meta && meta.order) || 99 };
+    })
     .sort((a, b) => a._order - b._order || a.community_id - b.community_id);
 }

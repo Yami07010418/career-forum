@@ -75,7 +75,7 @@
             ></textarea>
             <div class="form-foot">
               <span class="hint">{{ $t("post.sendHint", { len: newComment.length, max: commentMax }) }}</span>
-              <button class="btn btn-primary" :disabled="!newComment.trim()" @click="submitComment">{{ $t("post.submit", { word }) }}</button>
+              <button class="btn btn-primary" :disabled="!newComment.trim() || submittingComment" @click="submitComment">{{ $t("post.submit", { word }) }}</button>
             </div>
             <div v-if="commentError" class="form-error">{{ commentError }}</div>
           </div>
@@ -87,13 +87,13 @@
 
         <ul v-if="comments.length" class="comment-list">
           <li v-for="c in comments" :key="c.id" class="comment">
-            <span class="avatar c-avatar">{{ (c.author_name || $t("common.anonymous")).slice(0, 1).toUpperCase() }}</span>
+            <span class="avatar c-avatar">{{ nameOf(c).slice(0, 1).toUpperCase() }}</span>
             <div class="c-body">
               <div class="c-head">
-                <span class="c-name">{{ c.author_name }}</span>
-                <span v-if="c.author_name === post.author_name" class="chip c-tag">{{ $t("post.authorTag") }}</span>
-                <span class="c-time">{{ relativeTime(c.create_time) }}</span>
-                <button v-if="c.author_id === myId" class="c-del" :aria-label="$t('post.deleteLabel', { word })" @click="removeComment(c)">
+                <span class="c-name">{{ nameOf(c) }}</span>
+                <span v-if="isPostAuthor(c)" class="chip c-tag">{{ $t("post.authorTag") }}</span>
+                <span v-if="c.create_time" class="c-time">{{ relativeTime(c.create_time) }}</span>
+                <button v-if="deleteSupported && c.author_id === myId" class="c-del" :aria-label="$t('post.deleteLabel', { word })" @click="removeComment(c)">
                   <Icon name="trash" :size="14" />{{ $t("common.delete") }}
                 </button>
               </div>
@@ -132,7 +132,7 @@
 <script>
 import { toggleLike, isLiked } from "@/service/likes";
 import { toggleFavorite, isFavorite } from "@/service/favorites";
-import { getComments, addComment, deleteComment } from "@/service/comments";
+import { getComments, addComment, deleteComment, DELETE_SUPPORTED } from "@/service/comments";
 import { communityLabel, communityIcon, communityIntro, isInterviewCommunity } from "@/service/communities";
 import { getPostType, displayTitle, parseInterviewInfo } from "@/service/postType";
 import { relativeTime, formatDate, formatDateTime } from "@/i18n";
@@ -149,6 +149,9 @@ export default {
       liked: false,
       favorited: false,
       comments: [],
+      commentsLoaded: false,
+      deleteSupported: DELETE_SUPPORTED,
+      submittingComment: false,
       newComment: "",
       commentMax: 500,
       commentError: ""
@@ -225,37 +228,61 @@ export default {
       }
       this.favorited = toggleFavorite(this.post);
     },
+    // 从服务器获取评论，所有人发的评论都能看到
     loadComments() {
-      getComments(this.post.id).then(list => {
-        this.comments = list;
-        // 从首页点“评论”进来时，数据加载完再滚动到评论区
-        if (this.$route.hash === "#comments") {
-          this.$nextTick(() => {
-            const el = document.getElementById("comments");
-            if (el) el.scrollIntoView({ behavior: "smooth" });
-          });
-        }
-      });
-    },
-    submitComment() {
-      if (!this.newComment.trim()) return;
-      addComment(this.post.id, this.newComment)
-        .then(comment => {
-          this.comments.unshift(comment);
-          this.newComment = "";
+      return getComments(this.post.id)
+        .then(list => {
+          this.comments = list;
           this.commentError = "";
+          // 从首页点“评论”进来时，数据加载完再滚动到评论区
+          if (!this.commentsLoaded && this.$route.hash === "#comments") {
+            this.$nextTick(() => {
+              const el = document.getElementById("comments");
+              if (el) el.scrollIntoView({ behavior: "smooth" });
+            });
+          }
         })
         .catch(err => {
           this.commentError = err.message || this.$t("errors.unknown");
+        })
+        .finally(() => {
+          this.commentsLoaded = true;
+        });
+    },
+    submitComment() {
+      if (!this.newComment.trim() || this.submittingComment) return;
+      this.submittingComment = true;
+      addComment(this.post.id, this.newComment)
+        .then(() => {
+          this.newComment = "";
+          this.commentError = "";
+          // 后端发表成功后不返回评论内容，重新从服务器取一遍
+          return this.loadComments();
+        })
+        .catch(err => {
+          this.commentError = err.message || this.$t("errors.unknown");
+        })
+        .finally(() => {
+          this.submittingComment = false;
         });
     },
     removeComment(c) {
       if (!window.confirm(this.$t("post.deleteConfirm", { word: this.word }))) return;
-      deleteComment(this.post.id, c.id)
+      deleteComment(c.id)
         .then(() => {
           this.comments = this.comments.filter(x => x.id !== c.id);
         })
         .catch(err => alert(err.message || this.$t("errors.unknown")));
+    },
+    // 评论作者的显示名：后端返回了就用后端的；没返回时，自己的评论显示自己的用户名
+    nameOf(c) {
+      if (c.author_name) return c.author_name;
+      if (this.isLogin && c.author_id === this.myId) return this.$store.getters.username || this.$t("common.me");
+      return this.$t("common.anonymous");
+    },
+    // 评论是不是帖子作者发的。帖子里的 author_id 是 18 位数字，浏览器会丢精度，所以用名字比较
+    isPostAuthor(c) {
+      return !!this.post.author_name && this.nameOf(c) === this.post.author_name;
     },
     relativeTime(ts) {
       return relativeTime(ts);

@@ -3,6 +3,7 @@ package logic
 import (
 	"go.uber.org/zap"
 	"sort"
+	"strconv"
 	"web-app/dao/mysql"
 	"web-app/dao/redis"
 	"web-app/models"
@@ -13,8 +14,7 @@ func CreatePost(p *models.Post) (err error) {
 	//1.生成post_id
 	/*
 		具体的解释在models create_table.sql中
-		主要是为了不让别人在你的网站注册一个用户，拿到用户id就知道你这个网站里面有多少个用户
-		post_id用雪花算法生成一个随机的id
+		主要是为了不让别人在你的网站注册一个用户，拿到用户id就知道你这个网站里面有多少个用户，post_id用雪花算法生成一个随机的id
 	*/
 	//先确认社区存在，否则这篇帖子会让首页列表查询出错
 	if _, err = mysql.GetCommunityDetailByID(p.CommunityID); err != nil {
@@ -28,8 +28,8 @@ func CreatePost(p *models.Post) (err error) {
 	}
 	//创建帖子的同时，在redis数据库中也要创建帖子，因为要在redis数据库中存储帖子的创建时间
 	err = redis.CreatePost(p.ID, p.CommunityID)
+	//3.返回数据
 	return err
-	//3,返回
 }
 
 func GetPostById(pid int64) (data *models.ApiPostDetail, err error) {
@@ -57,9 +57,18 @@ func GetPostById(pid int64) (data *models.ApiPostDetail, err error) {
 		zap.L().Error("mysql.GetCommunityDetailByID failed", zap.Error(err))
 		return
 	}
+	//根据帖子的id来查询帖子的点赞数据
+	voteData, err := redis.GetPostVoteData([]string{strconv.FormatInt(pid, 10)})
+	if err != nil {
+		zap.L().Error("redis.GetPostVoteData failed", zap.Error(err))
+		voteData = []int64{0} // 取不到就当作 0，不影响帖子显示
+		err = nil
+		//return不要写Redis 一出问题，帖子详情就会返回空数据，整个页面变成空白。平时 Redis 正常，测试时是看不出来的。
+	}
 	//数据的拼接
 	data = &models.ApiPostDetail{
 		AuthorName: user.Username,
+		VoteNum:    voteData[0],
 		Post:       post,
 		//因为获得的Community数据是详情数据只能用CommunityDetail这个结构体，不能用Community结构体
 		CommunityDetail: community,

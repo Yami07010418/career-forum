@@ -3,15 +3,13 @@ package controller
 import (
 	"database/sql"
 	"errors"
-	"web-app/dao/mysql"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 	"strconv"
+	"web-app/dao/mysql"
 	"web-app/logic"
 	"web-app/models"
 )
-
-//跟帖子相关的业务逻辑
 
 const (
 	orderTime  = "time"
@@ -26,8 +24,7 @@ func CreatePostHandler(c *gin.Context) {
 	/*
 		获取参数:ShouldBindJSON
 		参数的校验:提交的数据有哪些规则，通过在Post结构体后加一个tag binding来进行参数的校验
-		如果加上tag编译器在底层自动进行参数校验
-		binding:required代表这一项必须添加
+		binding:required代表这一行必须有数据
 	*/
 	err := c.ShouldBindJSON(&p)
 	if err != nil {
@@ -41,8 +38,7 @@ func CreatePostHandler(c *gin.Context) {
 	/*
 		因为帖子的作者id就是用户的userID
 		因为前端传过来的json数据是不包含Author_id的数据，所以我们需要再在当前上下文环境c中
-		获取当前发请求的用户的userID
-		通过GetCurrentUser方法
+		获取当前发请求的用户的userID GetCurrentUser(c)这个是自己写的方法在controller层中request.go中
 	*/
 	userID, err := GetCurrentUser(c)
 	if err != nil {
@@ -82,13 +78,8 @@ func CreatePostHandler(c *gin.Context) {
 */
 func GetPostDetailHandler(c *gin.Context) {
 	//1.获取参数(从URL中获取帖子的id)
-	/*
-		v1.GET("/post/:id", controller.GetPostDetailHandler)
-		路由里面写着id c.Param("id")也要写id
-		路由里面写什么c.Param里面就写什么
-		c.Param取出来的是字符串类型的数据，我们还需要转换成int
-	*/
 	pidStr := c.Param("id")
+	//c.Param取出来的是字符串类型的数据，我们还需要转换成int
 	pid, err := strconv.ParseInt(pidStr, 10, 64)
 	if err != nil {
 		zap.L().Error("get post detail with invalid param", zap.Error(err))

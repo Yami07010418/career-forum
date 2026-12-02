@@ -63,8 +63,9 @@
             <span class="type-tag" :class="'tag-' + typeOf(post)">{{ $t("type." + typeOf(post)) }}</span>
             <span v-if="communityName(post)" class="chip">{{ communityName(post) }}</span>
             <span class="time">{{ formatTime(post.create_time) }}</span>
-            <template v-if="typeOf(post) === 'question'">
-              <span v-if="commentCount(post.id)" class="status status-answered">{{ $t("home.answersCount", { n: commentCount(post.id) }) }}</span>
+            <!-- 只有后端在帖子数据里返回了 comment_count，才显示回答数和“待解答” -->
+            <template v-if="typeOf(post) === 'question' && hasCommentCount(post)">
+              <span v-if="commentCount(post)" class="status status-answered">{{ $t("home.answersCount", { n: commentCount(post) }) }}</span>
               <span v-else class="status status-pending">{{ $t("home.pending") }}</span>
             </template>
           </div>
@@ -92,12 +93,12 @@
 
           <!-- 提问帖：有回答就展示第一条，没有就引导回答 -->
           <template v-if="typeOf(post) === 'question'">
-            <div v-if="firstAnswer(post.id)" class="answer-preview" @click="goComments(post.id)">
-              <b>{{ $t("home.answerBy", { name: firstAnswer(post.id).author_name }) }}</b>{{ firstAnswer(post.id).content }}
+            <div v-if="firstAnswer(post)" class="answer-preview" @click="goComments(post.id)">
+              <b>{{ $t("home.answerBy", { name: firstAnswer(post).author_name || $t("common.anonymous") }) }}</b>{{ firstAnswer(post).content }}
             </div>
             <div v-else class="answer-cta">
               <button class="btn btn-primary" @click="goComments(post.id)"><Icon name="pencil" :size="13" />{{ $t("home.writeAnswer") }}</button>
-              <span>{{ $t("home.noAnswerYet") }}</span>
+              <span v-if="hasCommentCount(post) && !commentCount(post)">{{ $t("home.noAnswerYet") }}</span>
             </div>
           </template>
           <a v-else class="read-more" @click="goDetail(post.id)">{{ $t("common.readMore") }}<Icon name="chevron-right" :size="13" /></a>
@@ -114,7 +115,7 @@
             </button>
             <button class="like-btn" :aria-label="typeOf(post) === 'question' ? $t('home.viewAnswers') : $t('home.viewComments')" @click="goComments(post.id)">
               <Icon name="message" :size="15" />
-              <span>{{ commentCount(post.id) || (typeOf(post) === "question" ? $t("home.answer") : $t("home.comment")) }}</span>
+              <span>{{ commentCount(post) || (typeOf(post) === "question" ? $t("home.answer") : $t("home.comment")) }}</span>
             </button>
             <button
               class="like-btn"
@@ -252,7 +253,6 @@
 <script>
 import { toggleLike, readLiked } from "@/service/likes";
 import { toggleFavorite, readFavorites } from "@/service/favorites";
-import { countComments, firstComment } from "@/service/comments";
 import { normalizeCommunities, communityLabel, isInterviewCommunity } from "@/service/communities";
 import { getPostType, displayTitle, excerptText, parseInterviewInfo } from "@/service/postType";
 import { relativeTime } from "@/i18n";
@@ -308,7 +308,7 @@ export default {
     },
     waitingQuestions() {
       return this.postList
-        .filter(p => getPostType(p) === "question" && !countComments(p.id))
+        .filter(p => getPostType(p) === "question" && this.hasCommentCount(p) && !this.commentCount(p))
         .slice(0, 5);
     },
     currentHotList() {
@@ -434,11 +434,16 @@ export default {
       if (getPostType(post) !== "share" || !isInterviewCommunity(this.communityOf(post))) return [];
       return parseInterviewInfo(post.content);
     },
-    firstAnswer(id) {
-      return firstComment(id);
+    // 评论数和第一条回答由后端在帖子数据里返回（comment_count、first_comment）。
+    // 后端还没返回时，列表里就不显示这些信息，进入帖子详情页能看到全部评论
+    hasCommentCount(post) {
+      return post.comment_count !== undefined && post.comment_count !== null;
     },
-    commentCount(id) {
-      return countComments(id);
+    commentCount(post) {
+      return Number(post.comment_count) || 0;
+    },
+    firstAnswer(post) {
+      return post.first_comment || null;
     },
     goComments(id) {
       this.$router.push({ name: "Content", params: { id }, hash: "#comments" });

@@ -7,7 +7,7 @@ import (
 	"web-app/models"
 )
 
-// GetCommunityList 因为要返回从数据库查找的社区数据，所以需要封装到一个结构体中
+// ErrorInvalidID GetCommunityList 因为要返回从数据库查找的社区数据，所以需要封装到一个结构体中
 //为什么要出传入communityList地址
 /*
 	communityList []*models.Community
@@ -33,8 +33,8 @@ func GetCommunityList() (communityList []*models.Community, err error) {
 	err = db.Select(&communityList, sqlStr)
 	if err != nil {
 		//如果就是数据库没有数据，查询出来的是空值，不能说明是查询不到，返回一个空的数据列表即可
-		//如果不这么写的话，不会返回一个空的社区列表，而是直接报错，说查询不到
-		if err == sql.ErrNoRows {
+		//如果不这么写的话，不会返回一个空的社区列表，而是直接报错，说查询不到(此代码逻辑有问题)
+		if errors.Is(err, sql.ErrNoRows) {
 			zap.L().Warn("there is no community in db")
 			err = nil
 		}
@@ -61,8 +61,14 @@ func GetCommunityDetailByID(id int64) (community *models.CommunityDetail, err er
 	sqlStr := "select community_id,community_name,introduction,create_time from community where community_id=?"
 	community = &models.CommunityDetail{}
 	err = db.Get(community, sqlStr, id)
+	/*
+		返回值可以是community models.CommunityDetail值类型，但是下面db.Get 里面需要传递的是地址，并且不需要community = &models.CommunityDetail{}
+		原理跟GetCommunityList()里面是一样的
+		err = db.Get(&community, sqlStr, id)
+	*/
+
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			//为什么要加入这段话
 			/*
 				自己定义一个错误类型无效的id

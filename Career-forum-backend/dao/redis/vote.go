@@ -113,8 +113,8 @@ func VoteForPost(userID string, postID string, direction float64) (err error) {
 	//3.记录用户为该帖子投票的数据
 	//	更改该用户在该帖子里面的数据,Score是1还是0 -1
 	if direction == 0 {
-		//取消投票 移除投票项删除该用户在该帖子投票
-		pipeline.ZRem(ctx, getRedisKey(KeyPostVotedZSetPrefix+postID), postID)
+		//取消投票 移除投票项删除该用户在该帖子投票 )(把postID改成userID)
+		pipeline.ZRem(ctx, getRedisKey(KeyPostVotedZSetPrefix+postID), userID)
 	} else {
 		pipeline.ZAdd(
 			ctx,
